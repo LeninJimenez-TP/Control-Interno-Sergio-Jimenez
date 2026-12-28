@@ -272,7 +272,8 @@ export function App() {
   function handleBuscarArqueo() {
       const query = arqueoBusqueda.trim();
       setArqueoBusquedaAplicada(query);
-      void cargarArqueo(query);
+      const watchdogId = window.setTimeout(() => setCargandoArqueo(false), 8_000);
+      void cargarArqueo(query).finally(() => window.clearTimeout(watchdogId));
     }
 
   function handleExportarArqueoWord() {
