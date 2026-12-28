@@ -68,7 +68,6 @@ export function App() {
   const [arqueoBusqueda, setArqueoBusqueda] = useState('');
   const [arqueoBusquedaAplicada, setArqueoBusquedaAplicada] = useState('');
   const [incluirCancelados, setIncluirCancelados] = useState(true);
-  const [cargandoArqueo, setCargandoArqueo] = useState(false);
   const [filtroPedidos, setFiltroPedidos] = useState('');
   const [estadoPedidos, setEstadoPedidos] = useState<'TODOS' | 'PENDIENTE' | 'CANCELADO'>('TODOS');
   const [anulandoPedidoId, setAnulandoPedidoId] = useState('');
@@ -147,7 +146,6 @@ export function App() {
     incluir = incluirCancelados
   ) => {
     try {
-      setCargandoArqueo(true);
       setErrorApi('');
       const data = await obtenerArqueoApi({
         desde,
@@ -158,8 +156,6 @@ export function App() {
       setArqueo(data);
     } catch (err) {
       setErrorApi(err instanceof Error ? err.message : 'Error al generar arqueo');
-    } finally {
-      setCargandoArqueo(false);
     }
   }, [arqueoDesde, arqueoHasta, incluirCancelados, arqueoBusquedaAplicada]);
 
@@ -269,14 +265,10 @@ export function App() {
       void cargarArqueo(arqueoBusquedaAplicada, desde, hasta, incluirCancelados);
     }
 
-  async function handleBuscarArqueo() {
+  function handleBuscarArqueo() {
       const query = arqueoBusqueda.trim();
       setArqueoBusquedaAplicada(query);
-      try {
-        await cargarArqueo(query);
-      } finally {
-        setCargandoArqueo(false);
-      }
+      void cargarArqueo(query);
     }
 
   function handleExportarArqueoWord() {
@@ -1267,11 +1259,10 @@ export function App() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => void handleBuscarArqueo()}
-                    disabled={cargandoArqueo}
-                    className="bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-xl shadow"
+                    onClick={handleBuscarArqueo}
+                    className="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-xl shadow"
                   >
-                    {cargandoArqueo ? 'Consultando...' : 'Consultar'}
+                    Consultar
                   </button>
                   <button
                     type="button"
