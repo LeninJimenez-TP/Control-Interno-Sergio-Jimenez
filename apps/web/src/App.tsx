@@ -264,29 +264,77 @@ export function App() {
       void cargarArqueo(query);
     }
 
-  function handleExportarArqueoCsv() {
-      const pedidosReporte = arqueo?.pedidos ?? [];
-      const cabecera = ['Fecha', 'Cliente', 'Rubro', 'Lote', 'Cuenta', 'Total USD', 'Abonado USD', 'Saldo USD', 'Estado'];
-      const filas = pedidosReporte.map((pedido) => [
-        pedido.fecha.slice(0, 10),
-        pedido.cliente,
-        pedido.rubro,
-        pedido.lote?.codigo ?? '',
-        pedido.cuenta,
-        Number(pedido.totalUsd).toFixed(5),
-        Number(pedido.abonadoUsd).toFixed(5),
-        Math.max(0, Number(pedido.totalUsd) - Number(pedido.abonadoUsd)).toFixed(5),
-        pedido.estado,
-      ]);
-      const csv = [cabecera, ...filas]
-        .map((fila) => fila.map((valor) => `"${String(valor).replace(/"/g, '""')}"`).join(','))
-        .join('\n');
-      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-      const enlace = document.createElement('a');
-      enlace.href = url;
-      enlace.download = `arqueo_${arqueoDesde}_${arqueoHasta}.csv`;
-      enlace.click();
-      URL.revokeObjectURL(url);
+  function handleExportarArqueoWord() {
+    const pedidosReporte = arqueo?.pedidos ?? [];
+    const escaparHtml = (valor: unknown) =>
+      String(valor ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+
+    const filas = pedidosReporte.map((pedido) => `
+      <tr>
+        <td>${escaparHtml(pedido.fecha.slice(0, 10))}</td>
+        <td>${escaparHtml(pedido.cliente)}</td>
+        <td>${escaparHtml(pedido.rubro)}</td>
+        <td>${escaparHtml(pedido.lote?.codigo ?? '')}</td>
+        <td>${escaparHtml(pedido.cuenta)}</td>
+        <td>${Number(pedido.totalUsd).toFixed(5)}</td>
+        <td>${Number(pedido.abonadoUsd).toFixed(5)}</td>
+        <td>${Math.max(0, Number(pedido.totalUsd) - Number(pedido.abonadoUsd)).toFixed(5)}</td>
+        <td>${escaparHtml(pedido.estado)}</td>
+      </tr>
+    `).join('');
+
+    const contenido = `
+      <!DOCTYPE html>
+      <html xmlns:o="urn:schemas-microsoft-com:office:office"
+            xmlns:w="urn:schemas-microsoft-com:office:word"
+            xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="utf-8">
+          <title>Reporte de Arqueo</title>
+          <style>
+            body { font-family: Arial, sans-serif; color: #1e293b; }
+            h1 { color: #1B365D; font-size: 20pt; }
+            p { font-size: 10pt; }
+            table { border-collapse: collapse; width: 100%; }
+            th { background: #1B365D; color: white; font-weight: bold; }
+            th, td { border: 1px solid #94a3b8; padding: 6px; font-size: 9pt; }
+            td:nth-child(n+6) { text-align: right; }
+          </style>
+        </head>
+        <body>
+          <h1>Reporte de Arqueo</h1>
+          <p><b>Periodo:</b> ${escaparHtml(arqueoDesde)} al ${escaparHtml(arqueoHasta)}</p>
+          <p><b>Cliente:</b> ${escaparHtml(arqueoBusquedaAplicada || 'Todos')}</p>
+          <p><b>Total facturado:</b> ${formatUsd(arqueo?.resumen.totalFacturadoUsd)}</p>
+          <p><b>Total abonado:</b> ${formatUsd(arqueo?.resumen.totalAbonadoUsd)}</p>
+          <p><b>Saldo pendiente BCV:</b> ${formatUsd(arqueo?.resumen.saldoPendienteBcvUsd)}</p>
+          <p><b>Saldo pendiente divisa:</b> ${formatUsd(arqueo?.resumen.saldoPendienteDivisaUsd)}</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th><th>Cliente</th><th>Rubro</th><th>Lote</th><th>Cuenta</th>
+                <th>Total USD</th><th>Abonado USD</th><th>Saldo USD</th><th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>${filas}</tbody>
+          </table>
+        </body>
+      </html>
+    `;
+
+    const url = URL.createObjectURL(new Blob(['\ufeff', contenido], {
+      type: 'application/msword;charset=utf-8',
+    }));
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = `arqueo_${arqueoDesde}_${arqueoHasta}.doc`;
+    enlace.click();
+    URL.revokeObjectURL(url);
   }
 
   async function handleCrearPedido(e: FormEvent<HTMLFormElement>) {
@@ -1185,10 +1233,10 @@ export function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={handleExportarArqueoCsv}
+                    onClick={handleExportarArqueoWord}
                     className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow"
                   >
-                    Descargar Excel (.csv)
+                    Descargar Word (.doc)
                   </button>
                   <button
                     type="button"
