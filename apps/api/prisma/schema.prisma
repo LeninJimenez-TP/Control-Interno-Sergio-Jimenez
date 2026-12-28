@@ -1,0 +1,172 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RolUsuario {
+  ADMIN
+  CAJA
+  DESPACHO
+}
+
+enum Rubro {
+  CARNE
+  CERDO
+  QUESO
+}
+
+enum TipoCuenta {
+  BCV
+  DIVISA
+}
+
+enum MonedaPago {
+  BS
+  USD
+}
+
+enum EstadoPedido {
+  PENDIENTE
+  CANCELADO
+  ANULADO
+}
+
+model Usuario {
+  id                 String      @id @default(cuid())
+  username           String      @unique
+  passwordHash       String
+  responsableNombre  String
+  rol                RolUsuario  @default(CAJA)
+  activo             Boolean     @default(true)
+  creadoEn           DateTime    @default(now())
+
+  gastosCreados      LoteGasto[]
+  abonosRegistrados  Abono[]
+  tasasRegistradas   TasaCambio[]
+  pagosRegistrados   PagoProveedor[]
+  auditLogs          AuditLog[]
+}
+
+model LoteCarga {
+  id                  String      @id @default(cuid())
+  codigo              String      @unique
+  fechaCarga          DateTime
+  rubro               Rubro
+  kgVivoComprado      Decimal     @db.Decimal(18, 5)
+  kgCanalTotal        Decimal     @db.Decimal(18, 5)
+  kgCanalDespachado   Decimal     @default(0) @db.Decimal(18, 5)
+  costoCompraUsd      Decimal     @db.Decimal(18, 5)
+  gastoInicialUsd     Decimal     @default(0) @db.Decimal(18, 5)
+  estado              String      @default("ABIERTO")
+  creadoEn            DateTime    @default(now())
+
+  gastos              LoteGasto[]
+  pedidos             Pedido[]
+}
+
+model LoteGasto {
+  id         String    @id @default(cuid())
+  loteId     String
+  fecha      DateTime
+  concepto   String
+  montoUsd   Decimal   @db.Decimal(18, 5)
+  creadoPor  String?
+  creadoEn   DateTime  @default(now())
+
+  lote       LoteCarga @relation(fields: [loteId], references: [id], onDelete: Cascade)
+  usuario    Usuario?  @relation(fields: [creadoPor], references: [id])
+}
+
+model Pedido {
+  id          String       @id @default(cuid())
+  fecha       DateTime
+  cliente     String
+  rubro       Rubro
+  cuenta      TipoCuenta
+  loteId      String?
+  producto    String?
+  otrosCortes String?
+  cantidad    Decimal      @db.Decimal(18, 5)
+  unidad      String
+  precioUsd   Decimal      @db.Decimal(18, 5)
+  totalUsd    Decimal      @db.Decimal(18, 5)
+  abonadoUsd  Decimal      @default(0) @db.Decimal(18, 5)
+  estado      EstadoPedido @default(PENDIENTE)
+  anuladoEn   DateTime?
+  creadoEn    DateTime     @default(now())
+
+  lote        LoteCarga?   @relation(fields: [loteId], references: [id])
+  abonos      Abono[]
+}
+
+model Abono {
+  id             String     @id @default(cuid())
+  pedidoId       String
+  fechaPago      DateTime
+  moneda         MonedaPago
+  montoOriginal  Decimal    @db.Decimal(18, 5)
+  tasaAplicada   Decimal    @db.Decimal(18, 5)
+  equivalenteUsd Decimal    @db.Decimal(18, 5)
+  referencia     String?
+  registradoPor  String?
+  creadoEn       DateTime   @default(now())
+
+  pedido         Pedido     @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  usuario        Usuario?   @relation(fields: [registradoPor], references: [id])
+}
+
+model TasaCambio {
+  id            String   @id @default(cuid())
+  fecha         DateTime @unique
+  fuente        String   @default("BCV")
+  valorBsUsd    Decimal  @db.Decimal(18, 5)
+  registradoPor String?
+  creadoEn      DateTime @default(now())
+
+  usuario       Usuario? @relation(fields: [registradoPor], references: [id])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  usuarioId   String?
+  accion      String
+  entidad     String
+  entidadId   String
+  antesJson   Json?
+  despuesJson Json?
+  creadoEn    DateTime @default(now())
+
+  usuario     Usuario? @relation(fields: [usuarioId], references: [id])
+}
+
+enum BancoPago {
+  MERCANTIL
+  BDV
+}
+
+model PagoProveedor {
+  id                 String    @id @default(cuid())
+  empresa            String
+  banco              BancoPago
+  fecha              DateTime
+  referencia         String    @unique
+  hora               String?
+  cuentaOrigen        String?
+  lote                String?
+  proveedor           String
+  factura             String?
+  concepto            String
+  montoBs             Decimal   @db.Decimal(18, 2)
+  comprobanteNombre   String?
+  comprobanteTipo     String?
+  comprobanteTamano   Int?
+  comprobanteDataUrl  String?   @db.Text
+  creadoPor           String?
+  creadoEn            DateTime  @default(now())
+
+  usuario             Usuario?  @relation(fields: [creadoPor], references: [id], onDelete: SetNull)
+}
