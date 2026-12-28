@@ -29,6 +29,10 @@ function formatNumber(value: number | string | null | undefined): string {
   return Number.isFinite(num) ? num.toFixed(2) : '0.00';
 }
 
+function formatCuenta(cuenta: Pedido['cuenta']): string {
+  return cuenta === 'BCV' ? 'DÓLAR' : 'DIVISA';
+}
+
 function getTodayIso(): string {
   const now = new Date();
   const year = now.getFullYear();
@@ -280,7 +284,7 @@ export function App() {
         <td>${escaparHtml(pedido.cliente)}</td>
         <td>${escaparHtml(pedido.rubro)}</td>
         <td>${escaparHtml(pedido.lote?.codigo ?? '')}</td>
-        <td>${escaparHtml(pedido.cuenta)}</td>
+        <td>${escaparHtml(formatCuenta(pedido.cuenta))}</td>
         <td>${Number(pedido.totalUsd).toFixed(5)}</td>
         <td>${Number(pedido.abonadoUsd).toFixed(5)}</td>
         <td>${Math.max(0, Number(pedido.totalUsd) - Number(pedido.abonadoUsd)).toFixed(5)}</td>
@@ -1120,7 +1124,7 @@ export function App() {
                           <td className="py-3 px-4">
                             {pedido.producto || pedido.otrosCortes || `${pedido.cantidad} ${pedido.unidad}`}
                           </td>
-                          <td className="py-3 px-4 text-center">{pedido.cuenta}</td>
+                          <td className="py-3 px-4 text-center">{formatCuenta(pedido.cuenta)}</td>
                           <td className="py-3 px-4 text-right font-semibold">
                             {formatUsd(pedido.totalUsd)}
                           </td>
@@ -1344,7 +1348,7 @@ export function App() {
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : 'bg-blue-100 text-blue-800'
                               }`}>
-                                {pedido.cuenta}
+                                {formatCuenta(pedido.cuenta)}
                               </span>
                             </td>
                           </tr>
