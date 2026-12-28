@@ -1042,7 +1042,7 @@ export function App() {
             </div>
 
             <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="px-5 py-4 border-b border-slate-200 flex flex-col gap-3">
                 <div>
                   <h2 className="text-sm sm:text-base font-extrabold text-slate-800 uppercase">
                     Historial de Pedidos y Movimientos Recientes
@@ -1051,13 +1051,13 @@ export function App() {
                     Busca, filtra, cobra o anula pedidos registrados
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                   <input
                     type="text"
                     value={filtroPedidos}
                     onChange={(e) => setFiltroPedidos(e.target.value)}
                     placeholder="Buscar cliente, rubro o lote..."
-                    className="px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-xl"
+                    className="w-full sm:flex-1 px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-xl"
                   />
                   <div className="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
                     {(['TODOS', 'PENDIENTE', 'CANCELADO'] as const).map((estado) => (
@@ -1085,7 +1085,7 @@ export function App() {
               }).length === 0 ? (
                 <p className="text-xs text-slate-500">No hay pedidos registrados.</p>
               ) : (
-                <div className="overflow-x-auto max-h-[460px]">
+                <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-slate-100 sticky top-0 border-b border-slate-200 text-[11px] font-extrabold uppercase text-slate-600">
