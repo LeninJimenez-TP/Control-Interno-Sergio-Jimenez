@@ -707,7 +707,7 @@ export function App() {
         </div>
       </aside>
 
-      <main className="w-full max-w-7xl mx-auto p-4 sm:p-4 space-y-4 lg:ml-[240px] lg:w-[calc(100%-240px)]">
+      <main className="w-full p-4 sm:p-4 space-y-4 lg:ml-[240px] lg:w-[calc(100%-240px)]">
         {errorApi && (
           <div
             role="alert"

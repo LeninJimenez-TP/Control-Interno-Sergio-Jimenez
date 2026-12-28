@@ -29,6 +29,44 @@ body *::after {
   line-height: 1.35;
 }
 
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+span,
+label,
+button,
+input,
+select,
+textarea,
+th,
+td,
+option {
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-size: 12px !important;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+table th,
+table td {
+  padding: 6px;
+  vertical-align: middle;
+  overflow-wrap: break-word;
+}
+
+table th {
+  font-weight: 700;
+  white-space: normal;
+}
+
 button,
 input,
 select,
