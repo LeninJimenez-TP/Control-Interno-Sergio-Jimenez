@@ -92,18 +92,16 @@ export function PagosPanel({ puedeEliminarTodo }: PagosPanelProps) {
       .sort((a, b) => a.localeCompare(b));
   }, [pagos]);
 
-  const pagosFiltrados = useMemo(() => {
-    return pagos
-      .filter((pago) => {
-        const fechaPago = pago.fecha.slice(0, 10);
-        const coincideDesde = !filtroDesde || fechaPago >= filtroDesde;
-        const coincideHasta = !filtroHasta || fechaPago <= filtroHasta;
-        const coincideEmpresa = !filtroEmpresa || pago.empresa === filtroEmpresa;
-        const coincideBanco = !filtroBanco || pago.banco === filtroBanco;
-        return coincideDesde && coincideHasta && coincideEmpresa && coincideBanco;
-      })
-      .sort((a, b) => b.fecha.localeCompare(a.fecha));
-  }, [pagos, filtroDesde, filtroHasta, filtroEmpresa, filtroBanco]);
+  const pagosFiltrados = pagos
+    .filter((pago) => {
+      const fechaPago = pago.fecha.slice(0, 10);
+      const coincideDesde = !filtroDesde || fechaPago >= filtroDesde;
+      const coincideHasta = !filtroHasta || fechaPago <= filtroHasta;
+      const coincideEmpresa = !filtroEmpresa || pago.empresa === filtroEmpresa;
+      const coincideBanco = !filtroBanco || pago.banco === filtroBanco;
+      return coincideDesde && coincideHasta && coincideEmpresa && coincideBanco;
+    })
+    .sort((a, b) => b.fecha.localeCompare(a.fecha));
 
   const totales = pagosFiltrados.reduce(
     (acc, pago) => {
