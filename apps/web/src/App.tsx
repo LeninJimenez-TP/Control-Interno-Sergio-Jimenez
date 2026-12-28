@@ -1233,7 +1233,7 @@ export function App() {
                     disabled={cargandoArqueo}
                     className="bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-xl shadow"
                   >
-                    {cargandoArqueo ? 'Generando...' : 'Buscar'}
+                    {cargandoArqueo ? 'Consultando...' : 'Consultar'}
                   </button>
                   <button
                     type="button"
