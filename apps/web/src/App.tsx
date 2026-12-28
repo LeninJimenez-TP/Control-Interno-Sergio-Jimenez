@@ -287,7 +287,7 @@ export function App() {
 
     const filas = pedidosReporte.map((pedido) => `
       <tr>
-        <td>${escaparHtml(pedido.fecha.slice(0, 10))}</td>
+        <td style="white-space: nowrap">${escaparHtml(pedido.fecha.slice(0, 10))}</td>
         <td>${escaparHtml(pedido.cliente)}</td>
         <td>${escaparHtml(pedido.rubro)}</td>
         <td>${escaparHtml(pedido.lote?.codigo ?? '')}</td>
@@ -314,6 +314,7 @@ export function App() {
             table { border-collapse: collapse; width: 100%; }
             th { background: #1B365D; color: white; font-weight: bold; }
             th, td { border: 1px solid #94a3b8; padding: 6px; font-size: 9pt; }
+            th:first-child, td:first-child { white-space: nowrap; }
             td:nth-child(n+6) { text-align: right; }
           </style>
         </head>
