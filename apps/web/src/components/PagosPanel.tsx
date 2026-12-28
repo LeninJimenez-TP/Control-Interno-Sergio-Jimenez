@@ -105,17 +105,17 @@ export function PagosPanel({ puedeEliminarTodo }: PagosPanelProps) {
       .sort((a, b) => b.fecha.localeCompare(a.fecha));
   }, [pagos, filtroDesde, filtroHasta, filtroEmpresa, filtroBanco]);
 
-  const totales = useMemo(() => {
-    return pagosFiltrados.reduce(
-      (acc, pago) => {
-        acc.total += Number(pago.montoBs);
-        if (pago.banco === 'MERCANTIL') acc.mercantil += Number(pago.montoBs);
-        if (pago.banco === 'BDV') acc.bdv += Number(pago.montoBs);
-        return acc;
-      },
-      { total: 0, mercantil: 0, bdv: 0 }
-    );
-  }, [pagosFiltrados]);
+  const totales = pagosFiltrados.reduce(
+    (acc, pago) => {
+      const monto = Number(pago.montoBs);
+      if (!Number.isFinite(monto)) return acc;
+      acc.total += monto;
+      if (pago.banco === 'MERCANTIL') acc.mercantil += monto;
+      if (pago.banco === 'BDV') acc.bdv += monto;
+      return acc;
+    },
+    { total: 0, mercantil: 0, bdv: 0 }
+  );
 
   function actualizarCampo(campo: keyof typeof form, value: string) {
     setForm((prev) => ({ ...prev, [campo]: value }));
