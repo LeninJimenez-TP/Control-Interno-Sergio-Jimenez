@@ -186,7 +186,8 @@ export function PagosPanel({ puedeEliminarTodo }: PagosPanelProps) {
         comprobanteTipo: comprobante?.type,
         comprobanteTamano: comprobante?.size,
       });
-      setPagos((prev) => [pago, ...prev]);
+      const pagosActualizados = await listarPagosApi();
+      setPagos(pagosActualizados);
       const fechaPago = pago.fecha.slice(0, 10);
       setFiltroDesde((prev) => (prev && fechaPago < prev ? fechaPago : prev));
       setFiltroHasta((prev) => (prev && fechaPago > prev ? fechaPago : prev));
