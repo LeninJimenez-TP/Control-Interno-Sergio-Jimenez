@@ -65,7 +65,6 @@ export function PagosPanel({ puedeEliminarTodo }: PagosPanelProps) {
   const [filtroEmpresa, setFiltroEmpresa] = useState('');
   const [filtroBanco, setFiltroBanco] = useState('');
   const [cargando, setCargando] = useState(true);
-  const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [pagoSeleccionado, setPagoSeleccionado] = useState<PagoProveedor | null>(null);
@@ -168,7 +167,6 @@ export function PagosPanel({ puedeEliminarTodo }: PagosPanelProps) {
     e.preventDefault();
     setError('');
     setMensaje('');
-    setGuardando(true);
     try {
       const montoBs = Number(form.montoBs);
       const pago = await crearPagoApi({
@@ -196,8 +194,6 @@ export function PagosPanel({ puedeEliminarTodo }: PagosPanelProps) {
       setMensaje('Pago guardado correctamente.');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error al guardar pago');
-    } finally {
-      setGuardando(false);
     }
   }
 
@@ -431,8 +427,8 @@ export function PagosPanel({ puedeEliminarTodo }: PagosPanelProps) {
           </div>
           <div className="flex flex-col sm:flex-row sm:justify-end gap-3">
             <button type="button" onClick={limpiarFormulario} className="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-bold">Limpiar formulario</button>
-            <button type="submit" disabled={guardando} className="px-6 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-bold">
-              {guardando ? 'Guardando...' : 'Guardar Pago'}
+            <button type="submit" className="px-6 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-bold">
+              Guardar Pago
             </button>
           </div>
         </form>
