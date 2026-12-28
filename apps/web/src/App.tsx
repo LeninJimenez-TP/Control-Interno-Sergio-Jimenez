@@ -269,11 +269,14 @@ export function App() {
       void cargarArqueo(arqueoBusquedaAplicada, desde, hasta, incluirCancelados);
     }
 
-  function handleBuscarArqueo() {
+  async function handleBuscarArqueo() {
       const query = arqueoBusqueda.trim();
       setArqueoBusquedaAplicada(query);
-      const watchdogId = window.setTimeout(() => setCargandoArqueo(false), 8_000);
-      void cargarArqueo(query).finally(() => window.clearTimeout(watchdogId));
+      try {
+        await cargarArqueo(query);
+      } finally {
+        setCargandoArqueo(false);
+      }
     }
 
   function handleExportarArqueoWord() {
@@ -1264,7 +1267,7 @@ export function App() {
                   </div>
                   <button
                     type="button"
-                    onClick={handleBuscarArqueo}
+                    onClick={() => void handleBuscarArqueo()}
                     disabled={cargandoArqueo}
                     className="bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-xl shadow"
                   >
