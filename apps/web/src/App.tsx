@@ -26,7 +26,7 @@ function formatUsd(value: number | string | null | undefined): string {
 
 function formatNumber(value: number | string | null | undefined): string {
   const num = Number(value ?? 0);
-  return Number.isFinite(num) ? num.toFixed(5) : '0.00000';
+  return Number.isFinite(num) ? num.toFixed(2) : '0.00';
 }
 
 function getTodayIso(): string {
