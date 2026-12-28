@@ -5,6 +5,7 @@ import { prisma } from '../../db/prisma.js';
 import { authGuard, roleGuard } from '../../middlewares/auth.js';
 const router = Router();
 router.use(authGuard);
+const TOLERANCIA_REDONDEO_USD = 0.00501;
 const abonoSchema = z.object({
     fechaPago: z.string().min(1),
     cliente: z.string().min(1),
@@ -41,7 +42,7 @@ router.post('/abonos', roleGuard('ADMIN', 'CAJA'), async (req, res) => {
             if (deudaTotal <= 0.000009) {
                 throw new Error('SIN_DEUDA');
             }
-            if (equivSolicitadoUsd > deudaTotal + 0.000009) {
+            if (equivSolicitadoUsd > deudaTotal + TOLERANCIA_REDONDEO_USD) {
                 throw new Error(`SOBREPAGO:${deudaTotal.toFixed(5)}`);
             }
             let porAplicar = equivSolicitadoUsd;
