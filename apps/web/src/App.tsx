@@ -30,7 +30,7 @@ function formatNumber(value: number | string | null | undefined): string {
 }
 
 function formatCuenta(cuenta: Pedido['cuenta']): string {
-  return cuenta === 'BCV' ? 'DÓLAR' : 'DIVISA';
+  return cuenta === 'BCV' ? 'DOLAR' : 'DIVISA';
 }
 
 function getTodayIso(): string {
@@ -316,8 +316,8 @@ export function App() {
           <p><b>Cliente:</b> ${escaparHtml(arqueoBusquedaAplicada || 'Todos')}</p>
           <p><b>Total facturado:</b> ${formatUsd(arqueo?.resumen.totalFacturadoUsd)}</p>
           <p><b>Total abonado:</b> ${formatUsd(arqueo?.resumen.totalAbonadoUsd)}</p>
-          <p><b>Saldo pendiente BCV:</b> ${formatUsd(arqueo?.resumen.saldoPendienteBcvUsd)}</p>
-          <p><b>Saldo pendiente divisa:</b> ${formatUsd(arqueo?.resumen.saldoPendienteDivisaUsd)}</p>
+          <p><b>Saldo pendiente DOLAR:</b> ${formatUsd(arqueo?.resumen.saldoPendienteBcvUsd)}</p>
+          <p><b>Saldo pendiente DIVISA:</b> ${formatUsd(arqueo?.resumen.saldoPendienteDivisaUsd)}</p>
           <table>
             <thead>
               <tr>
@@ -397,7 +397,7 @@ export function App() {
         throw new Error('Ingresa un monto de abono válido mayor que 0.');
       }
       if (abonoMoneda === 'BS' && (!Number.isFinite(tasa) || tasa <= 0)) {
-        throw new Error('Ingresa una tasa BCV/aplicada válida mayor que 0.');
+        throw new Error('Ingresa una tasa DOLAR/aplicada válida mayor que 0.');
       }
 
       await registrarAbonoApi({
@@ -777,8 +777,8 @@ export function App() {
                         onChange={(e) => setPedidoCuenta(e.target.value as Pedido['cuenta'])}
                         className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white font-bold"
                       >
-                        <option value="BCV">Dólar</option>
-                        <option value="DIVISA">Divisa</option>
+                        <option value="BCV">DOLAR</option>
+                        <option value="DIVISA">DIVISA</option>
                       </select>
                     </div>
                   </div>
@@ -1278,8 +1278,8 @@ export function App() {
                 ['Pedidos', arqueo?.resumen.totalPedidos ?? 0],
                 ['Facturado', formatUsd(arqueo?.resumen.totalFacturadoUsd)],
                 ['Abonado', formatUsd(arqueo?.resumen.totalAbonadoUsd)],
-                ['Pendiente BCV', formatUsd(arqueo?.resumen.saldoPendienteBcvUsd)],
-                ['Pendiente Divisa', formatUsd(arqueo?.resumen.saldoPendienteDivisaUsd)],
+                ['Pendiente DOLAR', formatUsd(arqueo?.resumen.saldoPendienteBcvUsd)],
+                ['Pendiente DIVISA', formatUsd(arqueo?.resumen.saldoPendienteDivisaUsd)],
               ].map(([titulo, valor]) => (
                 <div key={String(titulo)} className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
                   <span className="block text-[10px] font-extrabold uppercase text-slate-500">{titulo}</span>
