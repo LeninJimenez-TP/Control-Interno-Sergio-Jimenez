@@ -1093,7 +1093,7 @@ export function App() {
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-slate-100 sticky top-0 border-b border-slate-200 text-[11px] font-extrabold uppercase text-slate-600">
-                        <th className="py-3 px-4">Fecha</th>
+                        <th className="py-3 px-4 whitespace-nowrap">Fecha</th>
                         <th className="py-3 px-4">Cliente</th>
                         <th className="py-3 px-4">Rubro</th>
                         <th className="py-3 px-4">Lote</th>
@@ -1103,7 +1103,7 @@ export function App() {
                         <th className="py-3 px-4 text-right">Abonado</th>
                         <th className="py-3 px-4 text-right">Saldo</th>
                         <th className="py-3 px-4 text-center">Estado</th>
-                        <th className="py-3 px-4 text-center">Acciones</th>
+                        <th className="py-3 px-4 text-center whitespace-nowrap">Acciones</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 text-xs sm:text-sm">
@@ -1117,7 +1117,7 @@ export function App() {
                         })
                         .map((pedido) => (
                         <tr key={pedido.id}>
-                          <td className="py-3 px-4">{pedido.fecha.slice(0, 10)}</td>
+                          <td className="py-3 px-4 whitespace-nowrap">{pedido.fecha.slice(0, 10)}</td>
                           <td className="py-3 px-4 font-bold">{pedido.cliente}</td>
                           <td className="py-3 px-4">{pedido.rubro}</td>
                           <td className="py-3 px-4">{pedido.lote?.codigo ?? 'SIN LOTE'}</td>
@@ -1141,7 +1141,7 @@ export function App() {
                               {pedido.estado}
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-center">
+                          <td className="py-3 px-4 text-center whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => seleccionarPedidoParaAbono(pedido)}
