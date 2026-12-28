@@ -522,8 +522,6 @@ export function App() {
     }
   }
 
-  const pedidoVinculadoAbono = pedidos.find((pedido) => String(pedido.id) === abonoPedidoId);
-
   if (cargandoSesion) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-100 text-slate-700 font-bold">
@@ -945,34 +943,6 @@ export function App() {
                           </option>
                         ))}
                       </select>
-                    </div>
-                  </div>
-
-                  <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-                    <div className="flex flex-col gap-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[10px] font-bold uppercase text-slate-500">Deuda pendiente</span>
-                        <span className="font-black text-slate-900 text-sm">
-                          {formatUsd(
-                            pedidoVinculadoAbono
-                              ? Math.max(
-                                  0,
-                                  Number(pedidoVinculadoAbono.totalUsd) - Number(pedidoVinculadoAbono.abonadoUsd)
-                                )
-                              : pedidos
-                                  .filter((p) => p.cliente === abonoCliente.trim().toUpperCase())
-                                  .reduce(
-                                    (acc, p) => acc + Math.max(0, Number(p.totalUsd) - Number(p.abonadoUsd)),
-                                    0
-                                  )
-                          )}
-                        </span>
-                      </div>
-                      {pedidoVinculadoAbono && (
-                        <span className="text-[10px] font-bold uppercase text-indigo-700">
-                          Lote: {pedidoVinculadoAbono.lote?.codigo ?? 'SIN LOTE'}
-                        </span>
-                      )}
                     </div>
                   </div>
 
