@@ -30,6 +30,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
       ...options,
       headers,
       signal: controller.signal,
+      cache: 'no-store',
     });
 
     const data = await res.json().catch(() => ({}));
