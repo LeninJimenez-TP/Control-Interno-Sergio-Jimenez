@@ -285,9 +285,9 @@ export function App() {
         <td>${escaparHtml(pedido.rubro)}</td>
         <td>${escaparHtml(pedido.lote?.codigo ?? '')}</td>
         <td>${escaparHtml(formatCuenta(pedido.cuenta))}</td>
-        <td>${Number(pedido.totalUsd).toFixed(5)}</td>
-        <td>${Number(pedido.abonadoUsd).toFixed(5)}</td>
-        <td>${Math.max(0, Number(pedido.totalUsd) - Number(pedido.abonadoUsd)).toFixed(5)}</td>
+        <td>${Number(pedido.totalUsd).toFixed(2)}</td>
+        <td>${Number(pedido.abonadoUsd).toFixed(2)}</td>
+        <td>${Math.max(0, Number(pedido.totalUsd) - Number(pedido.abonadoUsd)).toFixed(2)}</td>
         <td>${escaparHtml(pedido.estado)}</td>
       </tr>
     `).join('');
