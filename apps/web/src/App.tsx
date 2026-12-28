@@ -224,6 +224,13 @@ export function App() {
     setAbonoCliente(pedido.cliente);
     setTab('operacion');
     setMensajeOk(`Pedido seleccionado para abono: ${pedido.cliente}.`);
+    window.requestAnimationFrame(() => {
+      document.getElementById('abono-pedido')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+      document.getElementById('abono-pedido')?.focus({ preventScroll: true });
+    });
   }
 
   async function handleAnularPedido(pedido: Pedido) {
