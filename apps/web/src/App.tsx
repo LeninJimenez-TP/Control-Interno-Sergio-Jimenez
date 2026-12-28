@@ -399,11 +399,11 @@ export function App() {
       setMensajeOk('');
 
       const monto = Number(abonoMonto);
-      const tasa = abonoMoneda === 'USD' ? 1 : Number(abonoTasa);
+      const tasa = Number(abonoTasa);
       if (!Number.isFinite(monto) || monto <= 0) {
         throw new Error('Ingresa un monto de abono válido mayor que 0.');
       }
-      if (abonoMoneda === 'BS' && (!Number.isFinite(tasa) || tasa <= 0)) {
+      if (!Number.isFinite(tasa) || tasa <= 0) {
         throw new Error('Ingresa una tasa DOLAR/aplicada válida mayor que 0.');
       }
 
@@ -528,6 +528,25 @@ export function App() {
       setErrorApi(err instanceof Error ? err.message : 'Error al eliminar lote');
     }
   }
+
+  const clienteAbonoNormalizado = abonoCliente.trim().toUpperCase();
+  const pedidoVinculadoAbono = pedidos.find((pedido) => String(pedido.id) === abonoPedidoId);
+  const pedidosClienteAbono = pedidos.filter(
+    (pedido) => pedido.cliente === clienteAbonoNormalizado && pedido.estado === 'PENDIENTE'
+  );
+  const deudaClienteAbono = pedidoVinculadoAbono
+    ? Math.max(
+        0,
+        Number(pedidoVinculadoAbono.totalUsd) - Number(pedidoVinculadoAbono.abonadoUsd)
+      )
+    : pedidosClienteAbono.reduce(
+        (total, pedido) =>
+          total + Math.max(0, Number(pedido.totalUsd) - Number(pedido.abonadoUsd)),
+        0
+      );
+  const clienteAbonoEncontrado =
+    Boolean(pedidoVinculadoAbono) ||
+    pedidos.some((pedido) => pedido.cliente === clienteAbonoNormalizado);
 
   if (cargandoSesion) {
     return (
@@ -923,7 +942,10 @@ export function App() {
                       <input
                         id="abono-cliente"
                         value={abonoCliente}
-                        onChange={(e) => setAbonoCliente(e.target.value)}
+                        onChange={(e) => {
+                          setAbonoCliente(e.target.value);
+                          setAbonoPedidoId('');
+                        }}
                         className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl font-bold uppercase"
                         required
                       />
@@ -952,6 +974,24 @@ export function App() {
                       </select>
                     </div>
                   </div>
+
+                  {clienteAbonoEncontrado && (
+                    <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                      <div>
+                        <span className="block text-[10px] font-bold uppercase text-slate-500">
+                          Deuda pendiente
+                        </span>
+                        {pedidoVinculadoAbono && (
+                          <span className="block text-[10px] font-bold uppercase text-indigo-700">
+                            Lote: {pedidoVinculadoAbono.lote?.codigo ?? 'SIN LOTE'}
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-black text-slate-900 text-lg">
+                        {formatUsd(deudaClienteAbono)}
+                      </span>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
@@ -997,9 +1037,8 @@ export function App() {
                         step="0.00001"
                         min="0.00001"
                         value={abonoTasa}
-                        disabled={abonoMoneda === 'USD'}
                         onChange={(e) => setAbonoTasa(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl font-bold text-blue-900 bg-blue-50/40 disabled:bg-slate-100"
+                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl font-bold text-blue-900 bg-blue-50/40"
                         required
                       />
                     </div>
