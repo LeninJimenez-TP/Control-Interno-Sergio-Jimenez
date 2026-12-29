@@ -29,8 +29,33 @@ function getTodayIso(): string {
   return `${year}-${month}-${day}`;
 }
 
+function parseMontoBs(value: unknown): number {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : 0;
+  }
+  if (typeof value !== 'string') return 0;
+
+  const limpio = value.trim().replace(/\s+/g, '').replace(/^Bs\.?/i, '');
+  if (!limpio) return 0;
+
+  if (limpio.includes(',') && limpio.includes('.')) {
+    const num = Number(limpio.replace(/\./g, '').replace(',', '.'));
+    return Number.isFinite(num) ? num : 0;
+  }
+  if (limpio.includes(',')) {
+    const num = Number(limpio.replace(',', '.'));
+    return Number.isFinite(num) ? num : 0;
+  }
+  const num = Number(limpio);
+  return Number.isFinite(num) ? num : 0;
+}
+
+function normalizarBanco(banco: unknown): string {
+  return String(banco ?? '').trim().toUpperCase();
+}
+
 function formatBs(value: number | string | null | undefined): string {
-  return Number(value ?? 0).toLocaleString('es-VE', {
+  return parseMontoBs(value).toLocaleString('es-VE', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
@@ -74,7 +99,7 @@ export function PagosPanel({ puedeEliminarTodo }: PagosPanelProps) {
     let active = true;
     listarPagosApi()
       .then((data) => {
-        if (active) setPagos(data);
+        if (active) setPagos(Array.isArray(data) ? data : []);
       })
       .catch((err: unknown) => {
         if (active) setError(err instanceof Error ? err.message : 'Error al cargar pagos');
@@ -92,28 +117,34 @@ export function PagosPanel({ puedeEliminarTodo }: PagosPanelProps) {
       .sort((a, b) => a.localeCompare(b));
   }, [pagos]);
 
-  const pagosFiltrados = pagos
-    .filter((pago) => {
-      const fechaPago = pago.fecha.slice(0, 10);
-      const coincideDesde = !filtroDesde || fechaPago >= filtroDesde;
-      const coincideHasta = !filtroHasta || fechaPago <= filtroHasta;
-      const coincideEmpresa = !filtroEmpresa || pago.empresa === filtroEmpresa;
-      const coincideBanco = !filtroBanco || pago.banco === filtroBanco;
-      return coincideDesde && coincideHasta && coincideEmpresa && coincideBanco;
-    })
-    .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const pagosFiltrados = useMemo(() => {
+    const bancoFiltroNorm = normalizarBanco(filtroBanco);
+    return pagos
+      .filter((pago) => {
+        const fechaPago = String(pago.fecha ?? '').slice(0, 10);
+        const bancoPago = normalizarBanco(pago.banco);
+        const coincideDesde = !filtroDesde || fechaPago >= filtroDesde;
+        const coincideHasta = !filtroHasta || fechaPago <= filtroHasta;
+        const coincideEmpresa = !filtroEmpresa || pago.empresa === filtroEmpresa;
+        const coincideBanco = !bancoFiltroNorm || bancoPago === bancoFiltroNorm;
+        return coincideDesde && coincideHasta && coincideEmpresa && coincideBanco;
+      })
+      .sort((a, b) => String(b.fecha ?? '').localeCompare(String(a.fecha ?? '')));
+  }, [pagos, filtroDesde, filtroHasta, filtroEmpresa, filtroBanco]);
 
-  const totales = pagosFiltrados.reduce(
-    (acc, pago) => {
-      const monto = Number(pago.montoBs);
-      if (!Number.isFinite(monto)) return acc;
-      acc.total += monto;
-      if (pago.banco === 'MERCANTIL') acc.mercantil += monto;
-      if (pago.banco === 'BDV') acc.bdv += monto;
-      return acc;
-    },
-    { total: 0, mercantil: 0, bdv: 0 }
-  );
+  const totales = useMemo(() => {
+    return pagosFiltrados.reduce(
+      (acc, pago) => {
+        const monto = parseMontoBs(pago.montoBs);
+        const banco = normalizarBanco(pago.banco);
+        acc.total += monto;
+        if (banco === 'MERCANTIL') acc.mercantil += monto;
+        if (banco === 'BDV') acc.bdv += monto;
+        return acc;
+      },
+      { total: 0, mercantil: 0, bdv: 0 }
+    );
+  }, [pagosFiltrados]);
 
   function actualizarCampo(campo: keyof typeof form, value: string) {
     setForm((prev) => ({ ...prev, [campo]: value }));
@@ -166,7 +197,7 @@ export function PagosPanel({ puedeEliminarTodo }: PagosPanelProps) {
     setError('');
     setMensaje('');
     try {
-      const montoBs = Number(form.montoBs);
+      const montoBs = parseMontoBs(form.montoBs);
       const pago = await crearPagoApi({
         empresa: form.empresa.trim(),
         banco: form.banco,
@@ -185,8 +216,8 @@ export function PagosPanel({ puedeEliminarTodo }: PagosPanelProps) {
         comprobanteTamano: comprobante?.size,
       });
       const pagosActualizados = await listarPagosApi();
-      setPagos(pagosActualizados);
-      const fechaPago = pago.fecha.slice(0, 10);
+      setPagos(Array.isArray(pagosActualizados) ? pagosActualizados : []);
+      const fechaPago = String(pago.fecha ?? '').slice(0, 10);
       setFiltroDesde((prev) => (prev && fechaPago < prev ? fechaPago : prev));
       setFiltroHasta((prev) => (prev && fechaPago > prev ? fechaPago : prev));
       limpiarFormulario();
@@ -231,9 +262,17 @@ export function PagosPanel({ puedeEliminarTodo }: PagosPanelProps) {
     ];
     const escapar = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
     const filas = pagosFiltrados.map((pago) => [
-      pago.fecha.slice(0, 10), pago.empresa, pago.banco, pago.referencia, pago.lote,
-      pago.hora, pago.cuentaOrigen, pago.proveedor, pago.factura, pago.concepto,
-      Number(pago.montoBs).toFixed(2).replace('.', ','),
+      String(pago.fecha ?? '').slice(0, 10),
+      pago.empresa,
+      normalizarBanco(pago.banco),
+      pago.referencia,
+      pago.lote,
+      pago.hora,
+      pago.cuentaOrigen,
+      pago.proveedor,
+      pago.factura,
+      pago.concepto,
+      parseMontoBs(pago.montoBs).toFixed(2).replace('.', ','),
     ].map(escapar).join(';'));
     const blob = new Blob(['\uFEFF' + [encabezados.join(';'), ...filas].join('\n')], {
       type: 'text/csv;charset=utf-8;',
@@ -258,39 +297,39 @@ export function PagosPanel({ puedeEliminarTodo }: PagosPanelProps) {
         import('jspdf-autotable'),
       ]);
       const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-    doc.setFillColor(15, 23, 42);
-    doc.rect(0, 0, 297, 24, 'F');
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(15);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Reporte de Corte Mensual de Pagos a Proveedores', 14, 11);
-    doc.setFontSize(9);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`Generado el: ${new Date().toLocaleString('es-VE')}`, 14, 18);
-    doc.setTextColor(51, 65, 85);
-    doc.text(
-      `Periodo: ${filtroDesde || 'Inicio'} - ${filtroHasta || 'Fin'} | Empresa: ${filtroEmpresa || 'Todas'} | Banco: ${filtroBanco || 'Todos'}`,
-      14,
-      32
-    );
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 0, 297, 24, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(15);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Reporte de Corte Mensual de Pagos a Proveedores', 14, 11);
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Generado el: ${new Date().toLocaleString('es-VE')}`, 14, 18);
+      doc.setTextColor(51, 65, 85);
+      doc.text(
+        `Periodo: ${filtroDesde || 'Inicio'} - ${filtroHasta || 'Fin'} | Empresa: ${filtroEmpresa || 'Todas'} | Banco: ${filtroBanco || 'Todos'}`,
+        14,
+        32
+      );
       autoTable(doc, {
-      startY: 38,
-      head: [['Fecha', 'Empresa', 'Banco', 'Referencia / Lote', 'Proveedor', 'Concepto', 'Monto (Bs.)']],
-      body: pagosFiltrados.map((pago) => [
-        pago.fecha.slice(0, 10),
-        pago.empresa,
-        pago.banco,
-        pago.lote ? `${pago.referencia}\nLote: ${pago.lote}` : pago.referencia,
-        pago.proveedor,
-        pago.factura ? `[Fact: ${pago.factura}] ${pago.concepto}` : pago.concepto,
-        `Bs. ${formatBs(pago.montoBs)}`,
-      ]),
-      foot: [['', '', '', '', '', 'TOTAL DEL CORTE:', `Bs. ${formatBs(totales.total)}`]],
-      theme: 'grid',
-      headStyles: { fillColor: [30, 41, 59], textColor: 255, fontSize: 8.5 },
-      bodyStyles: { fontSize: 8, textColor: [30, 41, 59] },
-      footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
-      margin: { left: 14, right: 14 },
+        startY: 38,
+        head: [['Fecha', 'Empresa', 'Banco', 'Referencia / Lote', 'Proveedor', 'Concepto', 'Monto (Bs.)']],
+        body: pagosFiltrados.map((pago) => [
+          String(pago.fecha ?? '').slice(0, 10),
+          pago.empresa,
+          normalizarBanco(pago.banco),
+          pago.lote ? `${pago.referencia}\nLote: ${pago.lote}` : pago.referencia,
+          pago.proveedor,
+          pago.factura ? `[Fact: ${pago.factura}] ${pago.concepto}` : pago.concepto,
+          `Bs. ${formatBs(pago.montoBs)}`,
+        ]),
+        foot: [['', '', '', '', '', 'TOTAL DEL CORTE:', `Bs. ${formatBs(totales.total)}`]],
+        theme: 'grid',
+        headStyles: { fillColor: [30, 41, 59], textColor: 255, fontSize: 8.5 },
+        bodyStyles: { fontSize: 8, textColor: [30, 41, 59] },
+        footStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
+        margin: { left: 14, right: 14 },
       });
       doc.save(`corte_pagos_${filtroDesde || 'inicio'}_${filtroHasta || 'fin'}.pdf`);
       setMensaje('Reporte PDF descargado correctamente.');
@@ -495,73 +534,163 @@ export function PagosPanel({ puedeEliminarTodo }: PagosPanelProps) {
             <table className="min-w-full divide-y divide-slate-200">
               <thead className="bg-slate-50">
                 <tr>
-                  {['Fecha', 'Empresa', 'Banco', 'Referencia / Lote', 'Proveedor', 'Concepto', 'Comprobante', 'Monto (Bs.)', 'Acción'].map((heading) => (
-                    <th key={heading} className="px-4 py-3 text-left text-[10px] font-extrabold text-slate-600 uppercase tracking-wider">{heading}</th>
+                  {[
+                    'Fecha',
+                    'Empresa',
+                    'Banco',
+                    'Referencia / Lote',
+                    'Proveedor',
+                    'Concepto',
+                    'Comprobante',
+                    'Monto (Bs.)',
+                    'Acción',
+                  ].map((heading) => (
+                    <th
+                      key={heading}
+                      className="px-4 py-3 text-left text-[10px] font-extrabold text-slate-600 uppercase tracking-wider"
+                    >
+                      {heading}
+                    </th>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
-                {pagosFiltrados.map((pago) => (
-                  <tr key={pago.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3.5 whitespace-nowrap">{pago.fecha.slice(0, 10)}</td>
-                    <td className="px-4 py-3.5 min-w-[180px]">{pago.empresa}</td>
-                    <td className="px-4 py-3.5">
-                      <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-bold ${pago.banco === 'MERCANTIL' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}`}>
-                        {pago.banco === 'MERCANTIL' ? 'Mercantil' : 'BDV'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap">
-                      <span className="font-mono text-xs">{pago.referencia}</span>
-                      {pago.lote && <span className="block text-xs text-slate-500">Lote: {pago.lote}</span>}
-                      {(pago.hora || pago.cuentaOrigen) && <span className="block text-xs text-slate-500">{pago.hora} {pago.cuentaOrigen}</span>}
-                    </td>
-                    <td className="px-4 py-3.5 min-w-[150px]">{pago.proveedor}</td>
-                    <td className="px-4 py-3.5 min-w-[180px]">
-                      {pago.factura && <span className="mr-1 px-1.5 py-0.5 bg-slate-100 rounded text-xs">Fact: {pago.factura}</span>}
-                      {pago.concepto}
-                    </td>
-                    <td className="px-4 py-3.5 text-center">
-                      {pago.comprobanteDataUrl ? (
-                        <button type="button" onClick={() => setPagoSeleccionado(pago)} className="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">
-                          {pago.comprobanteTipo === 'application/pdf' ? 'PDF' : 'Foto'}
+                {pagosFiltrados.map((pago) => {
+                  const bancoNorm = normalizarBanco(pago.banco);
+                  return (
+                    <tr key={pago.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-3.5 whitespace-nowrap">{String(pago.fecha ?? '').slice(0, 10)}</td>
+                      <td className="px-4 py-3.5 min-w-[180px]">{pago.empresa}</td>
+                      <td className="px-4 py-3.5">
+                        <span
+                          className={`inline-flex px-2.5 py-1 rounded-full text-xs font-bold ${
+                            bancoNorm === 'MERCANTIL'
+                              ? 'bg-blue-100 text-blue-800'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {bancoNorm === 'MERCANTIL' ? 'Mercantil' : 'BDV'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span className="font-mono text-xs">{pago.referencia}</span>
+                        {pago.lote && <span className="block text-xs text-slate-500">Lote: {pago.lote}</span>}
+                        {(pago.hora || pago.cuentaOrigen) && (
+                          <span className="block text-xs text-slate-500">
+                            {pago.hora} {pago.cuentaOrigen}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5 min-w-[150px]">{pago.proveedor}</td>
+                      <td className="px-4 py-3.5 min-w-[180px]">
+                        {pago.factura && (
+                          <span className="mr-1 px-1.5 py-0.5 bg-slate-100 rounded text-xs">
+                            Fact: {pago.factura}
+                          </span>
+                        )}
+                        {pago.concepto}
+                      </td>
+                      <td className="px-4 py-3.5 text-center">
+                        {pago.comprobanteDataUrl ? (
+                          <button
+                            type="button"
+                            onClick={() => setPagoSeleccionado(pago)}
+                            className="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold"
+                          >
+                            {pago.comprobanteTipo === 'application/pdf' ? 'PDF' : 'Foto'}
+                          </button>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5 text-right font-bold whitespace-nowrap">
+                        {formatBs(pago.montoBs)}
+                      </td>
+                      <td className="px-4 py-3.5 text-center">
+                        <button
+                          type="button"
+                          onClick={() => void handleEliminar(pago)}
+                          className="px-2.5 py-1.5 rounded-lg text-rose-700 hover:bg-rose-50 text-xs font-bold"
+                        >
+                          Eliminar
                         </button>
-                      ) : <span className="text-slate-400">—</span>}
-                    </td>
-                    <td className="px-4 py-3.5 text-right font-bold whitespace-nowrap">{formatBs(pago.montoBs)}</td>
-                    <td className="px-4 py-3.5 text-center">
-                      <button type="button" onClick={() => void handleEliminar(pago)} className="px-2.5 py-1.5 rounded-lg text-rose-700 hover:bg-rose-50 text-xs font-bold">Eliminar</button>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
           {pagosFiltrados.length === 0 && (
             <div className="py-14 px-4 text-center">
-              <p className="text-slate-800 font-bold">{cargando ? 'Cargando pagos...' : pagos.length === 0 ? 'Aún no hay pagos registrados' : 'Sin resultados para este filtro'}</p>
-              {!cargando && <p className="text-slate-500 text-sm mt-1">{pagos.length === 0 ? 'Usa el formulario superior para registrar tu primer pago.' : 'Prueba cambiando los filtros.'}</p>}
+              <p className="text-slate-800 font-bold">
+                {cargando
+                  ? 'Cargando pagos...'
+                  : pagos.length === 0
+                    ? 'Aún no hay pagos registrados'
+                    : 'Sin resultados para este filtro'}
+              </p>
+              {!cargando && (
+                <p className="text-slate-500 text-sm mt-1">
+                  {pagos.length === 0
+                    ? 'Usa el formulario superior para registrar tu primer pago.'
+                    : 'Prueba cambiando los filtros.'}
+                </p>
+              )}
             </div>
           )}
         </div>
       </section>
 
       {pagoSeleccionado?.comprobanteDataUrl && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/75 p-4" onClick={() => setPagoSeleccionado(null)}>
-          <div className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/75 p-4"
+          onClick={() => setPagoSeleccionado(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-bold text-slate-900">{pagoSeleccionado.comprobanteNombre || 'Comprobante de pago'}</p>
-                <p className="text-xs text-slate-500">{pagoSeleccionado.empresa} · {pagoSeleccionado.referencia}</p>
+                <p className="text-sm font-bold text-slate-900">
+                  {pagoSeleccionado.comprobanteNombre || 'Comprobante de pago'}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {pagoSeleccionado.empresa} · {pagoSeleccionado.referencia}
+                </p>
               </div>
               <div className="flex gap-2">
-                <a href={pagoSeleccionado.comprobanteDataUrl} download={pagoSeleccionado.comprobanteNombre || 'comprobante'} className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">Descargar</a>
-                <button type="button" onClick={() => setPagoSeleccionado(null)} className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold">Cerrar</button>
+                <a
+                  href={pagoSeleccionado.comprobanteDataUrl}
+                  download={pagoSeleccionado.comprobanteNombre || 'comprobante'}
+                  className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold"
+                >
+                  Descargar
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPagoSeleccionado(null)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold"
+                >
+                  Cerrar
+                </button>
               </div>
             </div>
             <div className="p-4 bg-slate-100 min-h-[300px] flex items-center justify-center">
-              {pagoSeleccionado.comprobanteTipo === 'application/pdf'
-                ? <iframe title="Comprobante PDF" src={pagoSeleccionado.comprobanteDataUrl} className="w-full h-[65vh] bg-white" />
-                : <img src={pagoSeleccionado.comprobanteDataUrl} alt="Comprobante de pago" className="max-h-[65vh] max-w-full rounded-lg" />}
+              {pagoSeleccionado.comprobanteTipo === 'application/pdf' ? (
+                <iframe
+                  title="Comprobante PDF"
+                  src={pagoSeleccionado.comprobanteDataUrl}
+                  className="w-full h-[65vh] bg-white"
+                />
+              ) : (
+                <img
+                  src={pagoSeleccionado.comprobanteDataUrl}
+                  alt="Comprobante de pago"
+                  className="max-h-[65vh] max-w-full rounded-lg"
+                />
+              )}
             </div>
           </div>
         </div>

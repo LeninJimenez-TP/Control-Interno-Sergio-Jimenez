@@ -1203,7 +1203,7 @@ export function App() {
         )}
 
         {tab === 'arqueo' && (
-          <div className="space-y-6">
+          <div className="cargas-section space-y-6">
             <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
               <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
@@ -1658,7 +1658,7 @@ export function App() {
                   <input value={filtroLotes} onChange={(e) => setFiltroLotes(e.target.value)} placeholder="Buscar lote o rubro..." className="px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-xl" />
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
+                  <table className="cargas-table w-full text-left border-collapse">
                     <thead className="bg-slate-100 border-b border-slate-200 text-[11px] font-extrabold uppercase text-slate-600"><tr><th className="py-3 px-3">Fecha / Lote</th><th className="py-3 px-3">Rubro</th><th className="py-3 px-3 text-right">Kg Vivo</th><th className="py-3 px-3 text-right">Kg Canal</th><th className="py-3 px-3 text-right">Desp.</th><th className="py-3 px-3 text-right">Stock</th><th className="py-3 px-3 text-right">Rendimiento</th><th className="py-3 px-3 text-right">Costo/Kg</th><th className="py-3 px-3 text-right">Ingresos</th><th className="py-3 px-3 text-right">Gastos</th><th className="py-3 px-3 text-right">Ganancia</th><th className="py-3 px-3 text-center">Acción</th></tr></thead>
                     <tbody className="divide-y divide-slate-200 text-xs">
                       {lotesFiltrados.length === 0 ? <tr><td colSpan={12} className="py-4 px-3 text-center text-slate-400 italic">No hay cargas para el filtro seleccionado.</td></tr> : lotesFiltrados.map((lote) => (
@@ -1731,7 +1731,7 @@ export function App() {
                 </div>
 
                 <div className="overflow-x-auto max-h-[500px]">
-                  <table className="w-full text-left border-collapse">
+                  <table className="movimientos-table w-full text-left border-collapse">
                     <thead className="bg-slate-100 sticky top-0 border-b border-slate-200 text-[10px] sm:text-[11px] font-extrabold uppercase text-slate-600">
                       <tr>
                         <th className="py-3 px-3">Fecha</th>
